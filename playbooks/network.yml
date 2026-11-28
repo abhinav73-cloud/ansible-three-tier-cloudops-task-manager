@@ -1,0 +1,28 @@
+---
+- name: Create AWS VPC
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+
+    - name: Create project VPC
+      amazon.aws.ec2_vpc_net:
+        name: "{{ vpc_name }}"
+        cidr_block: "{{ vpc_cidr }}"
+        region: "{{ aws_region }}"
+        state: present
+        dns_support: true
+        dns_hostnames: true
+        tags:
+          Name: "{{ vpc_name }}"
+          Project: "{{ project_name }}"
+          Environment: "{{ environment }}"
+      register: vpc_result
+
+    - name: Display VPC information
+      ansible.builtin.debug:
+        msg:
+          - "VPC ID: {{ vpc_result.vpc.id }}"
+          - "VPC CIDR: {{ vpc_result.vpc.cidr_block }}"
+          - "VPC State: {{ vpc_result.vpc.state }}"

@@ -1,0 +1,18 @@
+
+---
+- name: Check whether EC2 key pair exists
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Check existing key pair
+      amazon.aws.ec2_key_info:
+        names:
+          - "{{ key_name }}"
+        region: "{{ aws_region }}"
+      register: keypair_info
+
+    - name: Display key pair information
+      ansible.builtin.debug:
+        var: keypair_info.keypairs

@@ -1,0 +1,83 @@
+
+---
+- name: Create RDS MySQL infrastructure
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars_files:
+    - /home/abhinav/.ansible/secrets/db_password.yml
+
+  tasks:
+    - name: Get project VPC
+      amazon.aws.ec2_vpc_net:
+        name: "{{ vpc_name }}"
+        cidr_block: "{{ vpc_cidr }}"
+        region: "{{ aws_region }}"
+        state: present
+      register: vpc_result
+
+    - name: Get private database subnets
+      amazon.aws.ec2_vpc_subnet_info:
+        region: "{{ aws_region }}"
+        filters:
+          vpc-id: "{{ vpc_result.vpc.id }}"
+          "tag:Name":
+            - private-db-subnet-1
+            - private-db-subnet-2
+      register: db_subnets
+
+    - name: Create RDS subnet group
+      amazon.aws.rds_subnet_group:
+        name: ansible-three-tier-db-subnet
+        description: Private subnet group for CloudOps MySQL
+        region: "{{ aws_region }}"
+        subnets: "{{ db_subnets.subnets | map(attribute='subnet_id') | list }}"
+        state: present
+        tags:
+          Project: "{{ project_name }}"
+
+    - name: Find database security group
+      amazon.aws.ec2_security_group_info:
+        region: "{{ aws_region }}"
+        filters:
+          vpc-id: "{{ vpc_result.vpc.id }}"
+          group-name: database-sg
+      register: database_sg_info
+
+    - name: Create RDS MySQL instance
+      amazon.aws.rds_instance:
+        db_instance_identifier: ansible-three-tier-mysql
+        engine: mysql
+        db_instance_class: "{{ db_instance_class }}"
+        allocated_storage: 20
+        storage_type: gp3
+        db_name: "{{ db_name }}"
+        master_username: "{{ db_username }}"
+        master_user_password: "{{ db_password }}"
+        db_subnet_group_name: ansible-three-tier-db-subnet
+        vpc_security_group_ids:
+          - "{{ database_sg_info.security_groups[0].group_id }}"
+        publicly_accessible: false
+        multi_az: false
+        storage_encrypted: true
+        backup_retention_period: 1
+        auto_minor_version_upgrade: true
+        deletion_protection: false
+        skip_final_snapshot: true
+        region: "{{ aws_region }}"
+        state: present
+        wait: true
+      no_log: true
+
+    - name: Display RDS configuration
+      ansible.builtin.debug:
+        msg:
+          - "RDS instance identifier: ansible-three-tier-mysql"
+          - "Database engine: MySQL"
+          - "Database name: {{ db_name }}"
+          - "Instance class: {{ db_instance_class }}"
+          - "Storage: 20 GB"
+          - "Public access: Disabled"
+          - "Multi-AZ: Disabled"
+          - "Database subnet count: {{ db_subnets.subnets | length }}"

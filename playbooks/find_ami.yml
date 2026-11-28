@@ -1,0 +1,27 @@
+
+---
+- name: Find latest Ubuntu 24.04 AMI
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Retrieve Ubuntu 24.04 AMIs
+      amazon.aws.ec2_ami_info:
+        region: "{{ aws_region }}"
+        owners:
+          - "099720109477"
+        filters:
+          name: "ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"
+          state: available
+          architecture: x86_64
+          root-device-type: ebs
+          virtualization-type: hvm
+      register: ubuntu_amis
+
+    - name: Display latest Ubuntu AMI
+      ansible.builtin.debug:
+        msg:
+          - "AMI ID: {{ (ubuntu_amis.images | sort(attribute='creation_date') | last).image_id }}"
+          - "AMI Name: {{ (ubuntu_amis.images | sort(attribute='creation_date') | last).name }}"
+          - "Creation Date: {{ (ubuntu_amis.images | sort(attribute='creation_date') | last).creation_date }}"

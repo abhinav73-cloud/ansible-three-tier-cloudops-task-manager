@@ -1,0 +1,60 @@
+
+---
+- name: Deploy CloudOps Task Manager frontend
+  hosts: frontend_servers
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Install Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create frontend document root
+      ansible.builtin.file:
+        path: /var/www/cloudops-task-manager
+        state: directory
+        owner: www-data
+        group: www-data
+        mode: "0755"
+
+    - name: Copy frontend application files
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../files/frontend/"
+        dest: /var/www/cloudops-task-manager/
+        owner: www-data
+        group: www-data
+        mode: "0644"
+
+    - name: Configure Nginx site
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../files/frontend/cloudops.conf"
+        dest: /etc/nginx/sites-available/cloudops
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Enable CloudOps Nginx site
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/cloudops
+        dest: /etc/nginx/sites-enabled/cloudops
+        state: link
+
+    - name: Remove default Nginx site
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+
+    - name: Validate Nginx configuration
+      ansible.builtin.command:
+        cmd: nginx -t
+      changed_when: false
+
+    - name: Enable and restart Nginx
+      ansible.builtin.systemd:
+        name: nginx
+        enabled: true
+        state: restarted

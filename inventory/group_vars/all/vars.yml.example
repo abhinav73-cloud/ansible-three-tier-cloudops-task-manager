@@ -1,0 +1,67 @@
+---
+# AWS configuration
+aws_region: ap-south-1
+
+# VPC configuration
+vpc_name: ansible-three-tier-vpc
+vpc_cidr: 10.0.0.0/16
+
+# Availability Zones
+availability_zones:
+  - ap-south-1a
+  - ap-south-1b
+
+# Public subnets
+public_subnets:
+  - name: public-subnet-1
+    cidr: 10.0.1.0/24
+    az: ap-south-1a
+
+  - name: public-subnet-2
+    cidr: 10.0.2.0/24
+    az: ap-south-1b
+
+# Private application subnets
+private_app_subnets:
+  - name: private-app-subnet-1
+    cidr: 10.0.11.0/24
+    az: ap-south-1a
+
+  - name: private-app-subnet-2
+    cidr: 10.0.12.0/24
+    az: ap-south-1b
+
+# Private database subnets
+private_db_subnets:
+  - name: private-db-subnet-1
+    cidr: 10.0.21.0/24
+    az: ap-south-1a
+
+  - name: private-db-subnet-2
+    cidr: 10.0.22.0/24
+    az: ap-south-1b
+
+# EC2 configuration
+ec2_instance_type: t3.micro
+ec2_ami_id: ""  # We will dynamically retrieve the Ubuntu AMI
+
+# Key pair
+key_name: ansible-three-tier-key
+
+# Database configuration
+db_name: three_tier_db
+db_username: admin
+db_instance_class: db.t3.micro
+db_engine: mysql
+db_engine_version: "8.0"
+
+# Application configuration
+frontend_port: 80
+backend_port: 5000
+
+# Resource tags
+project_name: ansible-three-tier
+environment: lab
+
+# Administrator public IP (replace with your actual IP)
+admin_ip: "YOUR_PUBLIC_IP"

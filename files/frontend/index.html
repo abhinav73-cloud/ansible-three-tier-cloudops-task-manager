@@ -1,0 +1,212 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101827">
+    <title>CloudOps | Task Manager</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">C</div>
+                <div>
+                    <h2>CloudOps</h2>
+                    <span>WORKSPACE</span>
+                </div>
+            </div>
+
+            <div class="sidebar-label">WORKSPACE</div>
+
+            <nav class="navigation">
+                <a href="#" class="nav-item active">
+                    <span>▦</span> Overview
+                </a>
+                <a href="#tasks" class="nav-item">
+                    <span>☷</span> My Tasks
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="sidebar-status">
+                    <span class="status-dot"></span>
+                    <div>
+                        <strong>System status</strong>
+                        <small>Monitoring active</small>
+                    </div>
+                </div>
+                <div class="profile">
+                    <div class="avatar">A</div>
+                    <div>
+                        <strong>Administrator</strong>
+                        <small>CloudOps Workspace</small>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <div class="breadcrumb">Workspace / Overview</div>
+                    <h1>Dashboard</h1>
+                </div>
+                <div class="topbar-right">
+                    <span class="live-indicator">
+                        <span class="status-dot"></span> Live workspace
+                    </span>
+                    <div class="top-avatar">A</div>
+                </div>
+            </header>
+
+            <section class="welcome-section">
+                <div>
+                    <p class="eyebrow">YOUR WORKSPACE</p>
+                    <h2>Stay focused. Get things done.</h2>
+                    <p class="welcome-description">
+                        Manage your tasks, track progress and keep your work moving forward.
+                    </p>
+                </div>
+                <button class="primary-button" id="addTaskButton">
+                    <span>＋</span> Add new task
+                </button>
+            </section>
+
+            <section class="stats-grid">
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span>Total tasks</span>
+                        <span class="stat-icon purple">▤</span>
+                    </div>
+                    <h3 id="totalTasks">0</h3>
+                    <p>All tasks in workspace</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span>Pending</span>
+                        <span class="stat-icon orange">◷</span>
+                    </div>
+                    <h3 id="pendingTasks">0</h3>
+                    <p>Waiting to get started</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span>In progress</span>
+                        <span class="stat-icon blue">↗</span>
+                    </div>
+                    <h3 id="progressTasks">0</h3>
+                    <p>Currently being worked on</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span>Completed</span>
+                        <span class="stat-icon green">✓</span>
+                    </div>
+                    <h3 id="completedTasks">0</h3>
+                    <p>Successfully finished</p>
+                </article>
+            </section>
+
+            <section class="tasks-section" id="tasks">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">TASK MANAGEMENT</p>
+                        <h2>Your tasks</h2>
+                        <p class="section-description">
+                            Keep track of everything that needs your attention.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="toolbar">
+                    <div class="search-box">
+                        <span>⌕</span>
+                        <input type="search" id="searchInput"
+                               placeholder="Search tasks...">
+                    </div>
+
+                    <select id="statusFilter" aria-label="Filter tasks by status">
+                        <option value="All">All statuses</option>
+                        <option value="Pending">Pending</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+
+                <div id="taskList" class="task-list">
+                    <div class="loading-state">Loading your tasks...</div>
+                </div>
+            </section>
+
+            <footer>
+                <span>CloudOps Task Manager</span>
+                <span>Built with Flask · MySQL · AWS</span>
+            </footer>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="taskModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div>
+                    <p class="eyebrow">TASK MANAGEMENT</p>
+                    <h2 id="modalTitle">Create a task</h2>
+                </div>
+                <button class="close-button" id="closeModal" aria-label="Close">×</button>
+            </div>
+
+            <form id="taskForm">
+                <label for="taskTitle">Task title</label>
+                <input type="text" id="taskTitle" maxlength="255"
+                       placeholder="e.g. Configure production monitoring" required>
+
+                <label for="taskDescription">Description</label>
+                <textarea id="taskDescription" rows="4"
+                          placeholder="Add some details about this task..."></textarea>
+
+                <div class="form-row">
+                    <div>
+                        <label for="taskPriority">Priority</label>
+                        <select id="taskPriority">
+                            <option value="Low">Low</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="High">High</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="taskStatus">Status</label>
+                        <select id="taskStatus">
+                            <option value="Pending">Pending</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="secondary-button" id="cancelModal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="primary-button" id="saveTaskButton">
+                        Save task
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

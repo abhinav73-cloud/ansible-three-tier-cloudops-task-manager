@@ -1,0 +1,69 @@
+
+---
+- name: Configure CloudOps Task Manager backend
+  hosts: backend_servers
+  become: true
+  gather_facts: false
+
+  vars_files:
+    - /home/abhinav/.ansible/secrets/db_password.yml
+
+  tasks:
+    - name: Create secure backend environment file
+      ansible.builtin.copy:
+        dest: /etc/cloudops-task-manager.env
+        owner: ubuntu
+        group: ubuntu
+        mode: "0600"
+        content: |
+          DB_HOST=ansible-three-tier-mysql.czgaku62k5qd.ap-south-1.rds.amazonaws.com
+          DB_NAME={{ db_name }}
+          DB_USER={{ db_username }}
+          DB_PASSWORD={{ db_password }}
+          DB_PORT=3306
+      no_log: true
+
+    - name: Initialize MySQL tasks table if it does not exist
+      ansible.builtin.shell: |
+        /home/ubuntu/cloudops-task-manager/venv/bin/python - <<'PY'
+        import os
+        import pymysql
+
+        with open("/etc/cloudops-task-manager.env") as file:
+            for line in file:
+                line = line.rstrip("\n")
+                if "=" in line:
+                    key, value = line.split("=", 1)
+                    os.environ[key] = value
+
+        connection = pymysql.connect(
+            host=os.environ["DB_HOST"],
+            user=os.environ["DB_USER"],
+            password=os.environ["DB_PASSWORD"],
+            database=os.environ["DB_NAME"],
+            port=int(os.environ["DB_PORT"]),
+            connect_timeout=10
+        )
+
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SHOW TABLES LIKE 'tasks'")
+
+                if not cursor.fetchone():
+                    with open(
+                        "/home/ubuntu/cloudops-task-manager/schema.sql"
+                    ) as schema_file:
+                        cursor.execute(schema_file.read())
+
+                    connection.commit()
+                    print("Tasks table created successfully.")
+                else:
+                    print("Tasks table already exists.")
+
+        finally:
+            connection.close()
+        PY
+      args:
+        executable: /bin/bash
+      become_user: ubuntu
+      no_log: true

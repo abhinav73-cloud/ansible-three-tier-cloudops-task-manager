@@ -1,0 +1,40 @@
+
+---
+- name: Configure CloudOps backend systemd service
+  hosts: backend_servers
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Create CloudOps backend systemd service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/cloudops-backend.service
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=CloudOps Task Manager Flask API
+          After=network.target
+
+          [Service]
+          User=ubuntu
+          Group=ubuntu
+          WorkingDirectory=/home/ubuntu/cloudops-task-manager
+          EnvironmentFile=/etc/cloudops-task-manager.env
+          ExecStart=/home/ubuntu/cloudops-task-manager/venv/bin/gunicorn --workers 2 --bind 0.0.0.0:5000 app:app
+          Restart=always
+          RestartSec=5
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Reload systemd configuration
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: Enable and start CloudOps backend
+      ansible.builtin.systemd:
+        name: cloudops-backend
+        enabled: true
+        state: started

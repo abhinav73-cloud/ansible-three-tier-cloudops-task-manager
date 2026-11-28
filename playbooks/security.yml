@@ -1,0 +1,88 @@
+
+---
+- name: Create AWS security groups
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Get project VPC
+      amazon.aws.ec2_vpc_net:
+        name: "{{ vpc_name }}"
+        cidr_block: "{{ vpc_cidr }}"
+        region: "{{ aws_region }}"
+        state: present
+      register: vpc_result
+
+    - name: Create frontend security group
+      amazon.aws.ec2_security_group:
+        name: frontend-sg
+        description: Security group for frontend EC2
+        vpc_id: "{{ vpc_result.vpc.id }}"
+        region: "{{ aws_region }}"
+        state: present
+        rules:
+          - proto: tcp
+            ports:
+              - 80
+            cidr_ip: 0.0.0.0/0
+            rule_desc: Allow HTTP from internet
+
+          - proto: tcp
+            ports:
+              - 22
+            cidr_ip: "{{ admin_ip }}"
+            rule_desc: Allow SSH from administrator
+        tags:
+          Name: frontend-sg
+          Project: "{{ project_name }}"
+      register: frontend_sg
+
+    - name: Create backend security group
+      amazon.aws.ec2_security_group:
+        name: backend-sg
+        description: Security group for backend EC2
+        vpc_id: "{{ vpc_result.vpc.id }}"
+        region: "{{ aws_region }}"
+        state: present
+        rules:
+          - proto: tcp
+            ports:
+              - "{{ backend_port }}"
+            group_id: "{{ frontend_sg.group_id }}"
+            rule_desc: Allow backend traffic from frontend
+
+          - proto: tcp
+            ports:
+              - 22
+            group_id: "{{ frontend_sg.group_id }}"
+            rule_desc: Allow SSH from frontend bastion
+        tags:
+          Name: backend-sg
+          Project: "{{ project_name }}"
+      register: backend_sg
+
+    - name: Create database security group
+      amazon.aws.ec2_security_group:
+        name: database-sg
+        description: Security group for RDS MySQL
+        vpc_id: "{{ vpc_result.vpc.id }}"
+        region: "{{ aws_region }}"
+        state: present
+        rules:
+          - proto: tcp
+            ports:
+              - 3306
+            group_id: "{{ backend_sg.group_id }}"
+            rule_desc: Allow MySQL from backend
+        tags:
+          Name: database-sg
+          Project: "{{ project_name }}"
+      register: database_sg
+
+    - name: Display security group IDs
+      ansible.builtin.debug:
+        msg:
+          - "Frontend SG: {{ frontend_sg.group_id }}"
+          - "Backend SG: {{ backend_sg.group_id }}"
+          - "Database SG: {{ database_sg.group_id }}"

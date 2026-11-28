@@ -1,0 +1,110 @@
+
+---
+- name: Launch frontend and backend EC2 instances
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Get project VPC
+      amazon.aws.ec2_vpc_net:
+        name: "{{ vpc_name }}"
+        cidr_block: "{{ vpc_cidr }}"
+        region: "{{ aws_region }}"
+        state: present
+      register: vpc_result
+
+    - name: Find latest Ubuntu 24.04 AMI
+      amazon.aws.ec2_ami_info:
+        region: "{{ aws_region }}"
+        owners:
+          - "099720109477"
+        filters:
+          name: "ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"
+          state: available
+          architecture: x86_64
+          root-device-type: ebs
+          virtualization-type: hvm
+      register: ubuntu_amis
+
+    - name: Save latest AMI ID
+      ansible.builtin.set_fact:
+        latest_ami_id: "{{ (ubuntu_amis.images | sort(attribute='creation_date') | last).image_id }}"
+
+    - name: Find frontend subnet
+      amazon.aws.ec2_vpc_subnet_info:
+        region: "{{ aws_region }}"
+        filters:
+          vpc-id: "{{ vpc_result.vpc.id }}"
+          "tag:Name": public-subnet-1
+      register: frontend_subnet_info
+
+    - name: Find backend subnet
+      amazon.aws.ec2_vpc_subnet_info:
+        region: "{{ aws_region }}"
+        filters:
+          vpc-id: "{{ vpc_result.vpc.id }}"
+          "tag:Name": private-app-subnet-1
+      register: backend_subnet_info
+
+    - name: Find frontend security group
+      amazon.aws.ec2_security_group_info:
+        region: "{{ aws_region }}"
+        filters:
+          vpc-id: "{{ vpc_result.vpc.id }}"
+          group-name: frontend-sg
+      register: frontend_sg_info
+
+    - name: Find backend security group
+      amazon.aws.ec2_security_group_info:
+        region: "{{ aws_region }}"
+        filters:
+          vpc-id: "{{ vpc_result.vpc.id }}"
+          group-name: backend-sg
+      register: backend_sg_info
+
+    - name: Launch frontend EC2 instance
+      amazon.aws.ec2_instance:
+        name: ansible-three-tier-frontend
+        region: "{{ aws_region }}"
+        image_id: "{{ latest_ami_id }}"
+        instance_type: "{{ ec2_instance_type }}"
+        key_name: "{{ key_name }}"
+        vpc_subnet_id: "{{ frontend_subnet_info.subnets[0].subnet_id }}"
+        security_group: "{{ frontend_sg_info.security_groups[0].group_id }}"
+        network:
+          assign_public_ip: true
+        state: running
+        wait: true
+        tags:
+          Name: ansible-three-tier-frontend
+          Project: "{{ project_name }}"
+          Tier: frontend
+      register: frontend_instance
+
+    - name: Launch backend EC2 instance
+      amazon.aws.ec2_instance:
+        name: ansible-three-tier-backend
+        region: "{{ aws_region }}"
+        image_id: "{{ latest_ami_id }}"
+        instance_type: "{{ ec2_instance_type }}"
+        key_name: "{{ key_name }}"
+        vpc_subnet_id: "{{ backend_subnet_info.subnets[0].subnet_id }}"
+        security_group: "{{ backend_sg_info.security_groups[0].group_id }}"
+        network:
+          assign_public_ip: false
+        state: running
+        wait: true
+        tags:
+          Name: ansible-three-tier-backend
+          Project: "{{ project_name }}"
+          Tier: backend
+      register: backend_instance
+
+    - name: Display EC2 instance information
+      ansible.builtin.debug:
+        msg:
+          - "Frontend Instance ID: {{ frontend_instance.instances[0].instance_id }}"
+          - "Frontend Public IP: {{ frontend_instance.instances[0].public_ip_address }}"
+          - "Backend Instance ID: {{ backend_instance.instances[0].instance_id }}"
+          - "Backend Private IP: {{ backend_instance.instances[0].private_ip_address }}"

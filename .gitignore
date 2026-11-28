@@ -1,0 +1,51 @@
+
+# AWS credentials and private keys
+*.pem
+*.key
+.aws/
+credentials
+
+# Ansible secrets
+secrets/
+*.vault
+*.retry
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+venv/
+.venv/
+env/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Downloaded Python packages and offline installation files
+wheelhouse/
+debs/
+*.whl
+*.deb
+
+# Logs and temporary files
+*.log
+*.tmp
+*.swp
+*.bak
+
+# Local Ansible inventory containing real infrastructure IPs
+inventory/hosts.ini
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# IDE settings
+.vscode/
+.idea/
+# Local AWS and Ansible configuration
+inventory/group_vars/all/vars.yml
